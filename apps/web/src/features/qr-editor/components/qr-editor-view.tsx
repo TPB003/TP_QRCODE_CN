@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Check, CircleAlert, Download, Eye, Info, Loader2, Palette, Save, Send, Share2, Upload, X } from "lucide-react";
+import { Check, CircleAlert, Download, Eye, Info, Loader2, Palette, Save, Send, Upload, X } from "lucide-react";
 import QRCodeStyling from "qr-code-styling";
 import { useBlocker, useParams, useSearchParams } from "react-router-dom";
 import type { ActiveContent, PublicContentResponse, QrRenderConfig } from "@tpqr/domain";
@@ -12,6 +12,7 @@ import { ApiClientError } from "@client/lib/api-client";
 import { ContentEditor } from "@client/features/content-editor/content-editor";
 import { CONTENT_LABELS, EMPTY_ASSET_ID, emptyContent } from "@client/features/content-editor/content-editor-model";
 import "@client/features/public-content/public-content.css";
+import { MediaSample } from "./media-sample";
 import { PublicContentFrame } from "@client/features/public-content/public-content-frame";
 import calibrationBackdrop from "../../../../../../assets/open/qr-workbench-calibration.png";
 import "../qr-editor.css";
@@ -250,6 +251,8 @@ function Editor({ projectId, requestedType }: { projectId: string; requestedType
       assets: [...assetIds].filter((id) => id !== EMPTY_ASSET_ID).map((id) => ({ id, contentType: "application/octet-stream", size: 0, name: null, url: `/api/assets/${encodeURIComponent(id)}` })),
     };
   }, [code, content, render, title]);
+  const sampleType = "assetId" in content && content.assetId === EMPTY_ASSET_ID ? content.type : null;
+  const sample = sampleType ? <MediaSample type={sampleType} /> : null;
   const isMobileShare = typeof window !== "undefined" && (window.matchMedia("(max-width: 768px)").matches || navigator.maxTouchPoints > 0);
   if (!code) return <ProjectShell>
     <section className="qr-editor-loading" role={notice ? "alert" : "status"}>
@@ -340,14 +343,14 @@ function Editor({ projectId, requestedType }: { projectId: string; requestedType
               <option value="png">PNG</option><option value="svg">SVG</option><option value="webp">WEBP</option><option value="jpg">JPG</option>
             </select>
             <button type="button" className="button button--primary" disabled={busy} aria-busy={action === "export"} onClick={() => void exportQr()}>
-              {action === "export" ? <Loader2 className="spin" /> : isMobileShare ? <Share2 /> : <Download />}
+              {action === "export" ? <Loader2 className="spin" /> : <Download />}
               {action === "export" ? "生成中…" : isMobileShare ? "分享 / 下载" : "下载"}
             </button>
           </div>
         </section>
         <section id="qr-result" className="tp-scan-preview" aria-label="扫码后页面预览" tabIndex={0}>
-          <header className="tp-editor-preview__header"><span className="index-label">02 / {upToDate ? "LIVE" : "DRAFT"}</span><h2>扫码后页面 · {upToDate ? "当前线上版" : "草稿预览"}</h2></header>
-          <div className="tp-scan-preview__viewport" tabIndex={0}>{previewData ? <PublicContentFrame data={previewData} urlRedirectPreview /> : <p role="status">预览加载中…</p>}</div>
+          <header className="tp-editor-preview__header"><span className="index-label">02 / {sampleType ? "DEMO" : upToDate ? "LIVE" : "DRAFT"}</span><h2>扫码后页面 · {sampleType ? "模拟样例" : upToDate ? "当前线上版" : "草稿预览"}</h2></header>
+          <div className="tp-scan-preview__viewport" tabIndex={0}>{sample ?? (previewData ? <PublicContentFrame data={previewData} editorPreview urlRedirectPreview /> : <p role="status">预览加载中…</p>)}</div>
         </section>
       </div>
     </div>
@@ -371,7 +374,7 @@ function Editor({ projectId, requestedType }: { projectId: string; requestedType
                   <Dialog.Title>草稿预览</Dialog.Title>
                   <Dialog.Close className="tp-preview-modal__close" aria-label="关闭预览"><X size={20} aria-hidden />关闭预览</Dialog.Close>
                 </div>
-                {previewData && <PublicContentFrame data={previewData} />}
+                {sample ?? (previewData && <PublicContentFrame data={previewData} editorPreview />)}
               </Dialog.Content>
             </Dialog.Overlay>
           </Dialog.Portal>
