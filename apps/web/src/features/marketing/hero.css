@@ -49,7 +49,8 @@
 .hero-actions .button { min-height: 56px; gap: 28px; padding: 0 26px; font-size: 16px; }
 .hero-actions > a, .live-footer a { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; text-decoration: none; }
 .hero-actions > a { min-height: 56px; color: #d2dbec; font-size: 15px; }
-.hero-actions svg, .live-footer svg { transition: transform var(--dur-med) var(--ease-paper); }
+.hero-actions .button::before, .hero-actions .button::after { transition-duration: var(--dur-med), var(--dur-fast); }
+.hero-actions a:active, .live-footer a:active { opacity: .75; }
 .hero-sheet { position: relative; isolation: isolate; }
 .hero-sheet::before, .live-generator {
   clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
@@ -90,16 +91,21 @@
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color var(--dur-fast), color var(--dur-fast);
 }
 .live-tabs button[data-state="active"] { background: var(--cobalt); color: white; }
 .live-tabs button:focus-visible, .live-panel:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 1; }
 .live-panel[hidden] { display: none; }
+.live-prompt {
+  display: block;
+  margin: 16px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
 .live-proof {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  margin: 20px 0;
+  margin-top: 20px;
   background: radial-gradient(#101c3438 .85px, transparent 1px) center / 13px 13px;
 }
 .live-proof > span {
@@ -143,14 +149,27 @@
 .live-panel textarea:focus { outline: 2px solid var(--cobalt); outline-offset: -2px; }
 .live-file { display: flex; flex-wrap: wrap; place-content: center; align-items: center; gap: 4px 10px; font-size: 13px; }
 .live-file svg { color: var(--cobalt); }
-.live-footer { margin-top: 16px; font-size: 14px; }
+.live-file span { color: #59606b; }
+.live-footer { margin-top: 12px; font-size: 14px; }
 .live-footer > span, .live-footer small { color: #59606b; font-size: 12px; }
-.live-footer a { color: var(--cobalt-deep); }
-.live-footer .login-required-wrap { justify-items: end; gap: 2px; }
+.live-footer a { min-height: 44px; color: var(--cobalt-deep); }
+.live-footer .login-required-wrap { justify-items: end; gap: 0; }
 @media (hover: hover) {
   .live-tabs button[data-state="inactive"]:hover { background: #dce5f7; color: var(--cobalt-deep); }
+  .hero-actions > a:hover { color: white; }
+  .live-footer a:hover { color: var(--ink); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hero-actions .button:hover svg, .live-footer a:hover svg { transform: translateX(4px); }
   .hero-actions > a:hover svg { transform: translateY(4px); }
+}
+@media (min-width: 901px) and (max-height: 780px) {
+  .hero-stage { min-height: calc(100svh - 84px); padding: 22px 0 36px; }
+  .live-generator { padding-block: 16px 14px; }
+  .live-tabs, .live-prompt { margin-top: 10px; }
+  .live-tabs button { min-height: 56px; }
+  .live-proof { margin-top: 12px; }
+  .live-footer { margin-top: 6px; }
 }
 @media (max-width: 1050px) {
   .hero-stage { width: 92%; gap: 24px; }
@@ -174,13 +193,32 @@
   .live-heading strong { font-size: 18px; }
   .live-tabs { margin-top: 12px; }
   .live-tabs button { min-height: 56px; font-size: 12px; }
-  .live-proof { margin: 14px 0; }
+  .live-prompt, .live-proof { margin-top: 12px; }
+  .live-footer { margin-top: 6px; }
   .live-qr { width: min(72%, 196px); }
 }
+@media (max-width: 369px) {
+  .hero-stage { padding-top: 18px; gap: 16px; }
+  .hero-copy h1 { margin: 10px 0; }
+  .hero-actions { margin-top: 14px; gap: 12px; }
+  .live-tabs { display: flex; flex-wrap: wrap; }
+  .live-tabs button { flex: 1 1 25%; min-height: 44px; grid-auto-flow: column; align-items: center; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .hero-copy, .hero-sheet, .site-header.is-open .site-header__nav { animation: paper-settle 380ms var(--ease-paper); }
+  .hero-copy, .site-header.is-open .site-header__nav { animation: paper-settle var(--dur-med) var(--ease-paper); }
+  .hero-actions svg, .live-footer svg { transition: transform var(--dur-med) var(--ease-paper); }
+  .hero-actions > a, .live-footer a { transition: color var(--dur-fast) ease, opacity var(--dur-fast) ease; }
+  .live-tabs button { transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
   .live-tabs button[data-state="active"] svg { animation: tp-tab-select var(--dur-med) var(--ease-paper); }
-  .live-panel[data-state="active"] :is(textarea, .live-file) { animation: paper-settle 200ms var(--ease-paper); }
+  .live-prompt, .live-qr [role="status"] { animation: live-feedback var(--dur-fast) ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-actions .button:is(:hover, :active):not(:disabled) { transform: none; }
+  .hero-actions .button::before { display: none; }
+}
+@keyframes live-feedback {
+  from { opacity: .6; }
+  to { opacity: 1; }
 }
 @keyframes paper-settle {
   from { opacity: .4; transform: translateY(10px); }

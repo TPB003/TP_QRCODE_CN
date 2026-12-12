@@ -59,6 +59,23 @@ export function HeroSection({ account }: { account?: string }) {
             </Tabs.List>
             {contentTabs.map(({ id, label, icon: Icon }) => (
               <Tabs.Content key={id} value={id} className="live-panel">
+                {isFile ? (
+                  <>
+                    <span className="live-prompt">{label}示例</span>
+                    <div className="live-file">
+                      <Icon size={19} aria-hidden="true" /><strong>{value}</strong>
+                      <span>仅演示文件名，发布时上传文件</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <label className="live-prompt" htmlFor={`live-${id}`}>试着修改{label}{id === "contact" && "信息"}</label>
+                    <textarea id={`live-${id}`} value={value} rows={2} maxLength={500}
+                      spellCheck={false}
+                      onChange={(event) => setValues({ ...values, [id]: event.target.value })}
+                      placeholder={id === "url" ? "https://example.com" : `输入${label}内容`} />
+                  </>
+                )}
                 <div className="live-proof">
                   <span aria-hidden="true">TP QR</span>
                   <div className="live-qr">
@@ -66,14 +83,6 @@ export function HeroSection({ account }: { account?: string }) {
                   </div>
                   <span aria-hidden="true">PREVIEW</span>
                 </div>
-                {isFile ? (
-                  <div className="live-file"><Icon size={19} /><strong>{value}</strong>仅演示文件名，发布时上传文件</div>
-                ) : (
-                  <textarea aria-label={`输入要生成的${label}`} value={value} rows={2} maxLength={500}
-                    spellCheck={false}
-                    onChange={(event) => setValues({ ...values, [id]: event.target.value })}
-                    placeholder={id === "url" ? "https://example.com" : `输入${label}内容`} />
-                )}
               </Tabs.Content>
             ))}
             <div className="live-footer">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Check, CircleAlert, Download, Eye, Info, Loader2, Palette, Save, Send, Share2, Upload, X } from "lucide-react";
+import { Check, CircleAlert, Download, Eye, Info, Loader2, Palette, Save, Send, Upload, X } from "lucide-react";
 import QRCodeStyling from "qr-code-styling";
 import { useBlocker, useParams, useSearchParams } from "react-router-dom";
 import type { ActiveContent, PublicContentResponse, QrRenderConfig } from "@tpqr/domain";
@@ -12,6 +12,7 @@ import { ApiClientError } from "@client/lib/api-client";
 import { ContentEditor } from "@client/features/content-editor/content-editor";
 import { CONTENT_LABELS, EMPTY_ASSET_ID, emptyContent } from "@client/features/content-editor/content-editor-model";
 import "@client/features/public-content/public-content.css";
+import { MediaSample } from "./media-sample";
 import { PublicContentFrame } from "@client/features/public-content/public-content-frame";
 import calibrationBackdrop from "../../../../../../assets/open/qr-workbench-calibration.png";
 import "../qr-editor.css";
@@ -250,6 +251,8 @@ function Editor({ projectId, requestedType }: { projectId: string; requestedType
       assets: [...assetIds].filter((id) => id !== EMPTY_ASSET_ID).map((id) => ({ id, contentType: "application/octet-stream", size: 0, name: null, url: `/api/assets/${encodeURIComponent(id)}` })),
     };
   }, [code, content, render, title]);
+  const sampleType = "assetId" in content && content.assetId === EMPTY_ASSET_ID ? content.type : null;
+  const sample = sampleType ? <MediaSample type={sampleType} /> : null;
   const isMobileShare = typeof window !== "undefined" && (window.matchMedia("(max-width: 768px)").matches || navigator.maxTouchPoints > 0);
   if (!code) return <ProjectShell>
     <section className="qr-editor-loading" role={notice ? "alert" : "status"}>
@@ -267,12 +270,42 @@ function Editor({ projectId, requestedType }: { projectId: string; requestedType
     : currentPublished ? "当前已发布"
     : code.publishedVersionId && code.lastPublishedRevision == null ? "已有发布版本"
     : code.publishedVersionId ? "草稿待发布" : "草稿未发布";
+  const liveLabel = code.status === "paused" ? "已暂停扫码"
+    : code.publishedVersion != null ? "线上 V" + code.publishedVersion
+    : code.publishedVersionId ? "已上线" : "尚未上线";
+
+  function jumpTo(id: string) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    if (id === "qr-content") {
+      const contentPanel = target.querySelector("details");
+      if (contentPanel) contentPanel.open = true;
+    }
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    (target instanceof HTMLDetailsElement ? target.querySelector("summary") : target)?.focus({ preventScroll: true });
+    if (window.matchMedia("(max-width: 860px)").matches) {
+      target.scrollIntoView({ block: "start", behavior });
+    } else if (target instanceof HTMLDetailsElement) {
+      const controls = target.closest(".tp-editor-controls");
+      if (controls) controls.scrollBy({ top: target.getBoundingClientRect().top - controls.getBoundingClientRect().top, behavior });
+    } else {
+      target.scrollTo({ top: 0, behavior });
+    }
+  }
+
   return <ProjectShell><main className="tp-qr-editor" tabIndex={0} style={{ backgroundImage: `linear-gradient(rgba(8, 11, 13, .94), rgba(8, 11, 13, .94)), url(${calibrationBackdrop})` }}>
     <div className="tp-qr-editor__workspace">
     <header className="tp-qr-editor__header"><div><span className="index-label">07 / ACTIVE QR</span><h1>活码工作台</h1><p>内容可更新，二维码保持不变。</p></div></header>
     {Object.keys(fieldErrors).length > 0 ? <div className="tp-field-errors" role="alert"><strong>请检查以下字段：</strong>{Object.entries(fieldErrors).map(([key, messages]) => <span key={key}>{key.replace(/^content\./, "")}：{messages.join("、")}</span>)}</div> : null}
+    <nav className="tp-editor-jumps" aria-label="编辑器快捷定位">
+      <button type="button" onClick={() => jumpTo("qr-content")}>内容</button>
+      <button type="button" onClick={() => jumpTo("qr-style-panel")}>样式</button>
+      <button type="button" onClick={() => jumpTo("qr-artwork")}>二维码</button>
+      <button type="button" onClick={() => jumpTo("qr-result")}>扫码效果</button>
+    </nav>
     <div className="tp-qr-editor__grid">
-      <section className="tp-editor-controls" aria-label="内容和样式设置" tabIndex={0}>
+      <section id="qr-content" className="tp-editor-controls" aria-label="内容和样式设置" tabIndex={0}>
         <label className="tp-title-field">
           <span>项目名称</span>
           <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
@@ -299,25 +332,25 @@ function Editor({ projectId, requestedType }: { projectId: string; requestedType
         />
       </section>
       <div className="tp-qr-editor__previews">
-        <section className="tp-qr-preview" aria-label="二维码图样预览" tabIndex={0}>
+        <section id="qr-artwork" className="tp-qr-preview" aria-label="二维码图样预览" tabIndex={0}>
           <header className="tp-editor-preview__header"><span className="index-label">01 / QR CODE</span><h2>二维码图样</h2></header>
           <div className="tp-qr-paper"><QRCodeCanvas data={payload} render={render} /></div>
           {render.showFrame && render.frameText ? <div className="tp-qr-frame-preview" aria-label="边框说明预览"><span>{render.frameText}</span></div> : null}
-          <span className={`tp-status ${upToDate ? "tp-status--teal" : ""}`}><i />{stateLabel} · revision {code.revision}</span>
+          <span className={`tp-status ${upToDate ? "tp-status--teal" : ""}`}><i />{liveLabel}</span>
           <code>{payload}</code>
           <div className="tp-download-row">
             <select aria-label="下载格式" value={format} disabled={action === "export"} onChange={(e) => setFormat(e.target.value as typeof format)}>
               <option value="png">PNG</option><option value="svg">SVG</option><option value="webp">WEBP</option><option value="jpg">JPG</option>
             </select>
             <button type="button" className="button button--primary" disabled={busy} aria-busy={action === "export"} onClick={() => void exportQr()}>
-              {action === "export" ? <Loader2 className="spin" /> : isMobileShare ? <Share2 /> : <Download />}
+              {action === "export" ? <Loader2 className="spin" /> : <Download />}
               {action === "export" ? "生成中…" : isMobileShare ? "分享 / 下载" : "下载"}
             </button>
           </div>
         </section>
-        <section className="tp-scan-preview" aria-label="扫码后页面预览" tabIndex={0}>
-          <header className="tp-editor-preview__header"><span className="index-label">02 / SCAN RESULT</span><h2>扫码后页面</h2></header>
-          <div className="tp-scan-preview__viewport" tabIndex={0}>{previewData ? <PublicContentFrame data={previewData} urlRedirectPreview /> : <p role="status">预览加载中…</p>}</div>
+        <section id="qr-result" className="tp-scan-preview" aria-label="扫码后页面预览" tabIndex={0}>
+          <header className="tp-editor-preview__header"><span className="index-label">02 / {sampleType ? "DEMO" : upToDate ? "LIVE" : "DRAFT"}</span><h2>扫码后页面 · {sampleType ? "模拟样例" : upToDate ? "当前线上版" : "草稿预览"}</h2></header>
+          <div className="tp-scan-preview__viewport" tabIndex={0}>{sample ?? (previewData ? <PublicContentFrame data={previewData} editorPreview urlRedirectPreview /> : <p role="status">预览加载中…</p>)}</div>
         </section>
       </div>
     </div>
@@ -327,10 +360,11 @@ function Editor({ projectId, requestedType }: { projectId: string; requestedType
         <span key={stateLabel} aria-live="polite" className={`tp-publish-panel__state ${upToDate ? "is-published" : "is-draft"}`}>{stateLabel}</span>
       </header>
       <dl className="tp-publish-panel__meta">
-        <div><dt>当前 revision</dt><dd>{code.revision}</dd></div>
+        <div><dt>已保存修订</dt><dd>{code.revision}</dd></div>
         <div><dt>最近保存</dt><dd>{new Date(code.updatedAt).toLocaleString("zh-CN")}</dd></div>
       </dl>
       <div className="tp-publish-panel__actions">
+        <span className="tp-mobile-proof">{stateLabel} · {liveLabel}</span>
         <Dialog.Root>
           <Dialog.Trigger asChild><button type="button" className="button button--secondary"><Eye />预览</button></Dialog.Trigger>
           <Dialog.Portal>
@@ -340,7 +374,7 @@ function Editor({ projectId, requestedType }: { projectId: string; requestedType
                   <Dialog.Title>草稿预览</Dialog.Title>
                   <Dialog.Close className="tp-preview-modal__close" aria-label="关闭预览"><X size={20} aria-hidden />关闭预览</Dialog.Close>
                 </div>
-                {previewData && <PublicContentFrame data={previewData} />}
+                {sample ?? (previewData && <PublicContentFrame data={previewData} editorPreview />)}
               </Dialog.Content>
             </Dialog.Overlay>
           </Dialog.Portal>

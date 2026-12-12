@@ -26,9 +26,13 @@
 .dashboard-view article header span, .dashboard-summary__message { font-size: 14px; color: var(--muted); }
 .dashboard-summary__message { display: grid; align-content: center; text-wrap: balance; min-height: 130px; text-align: center; }
 .dashboard-trend header strong { margin-left: 8px; color: var(--cobalt-deep); font: 700 24px var(--font-mono); }
-.dashboard-trend svg { width: 100%; max-height: 220px; margin: auto; }
-.dashboard-trend line { stroke: rgba(15,23,42,.14); stroke-dasharray: 3 6; }
-.dashboard-trend polyline { fill: none; stroke: var(--cobalt); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.dashboard-trend figure { margin: 8px 0 0; }
+.dashboard-trend svg { display: block; width: 100%; height: clamp(120px, 18vw, 220px); }
+.dashboard-trend line { vector-effect: non-scaling-stroke; stroke: rgba(15,23,42,.14); stroke-dasharray: 3 6; }
+.dashboard-trend polyline { vector-effect: non-scaling-stroke; fill: none; stroke: var(--cobalt); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.dashboard-trend figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.dashboard-trend figcaption time { white-space: nowrap; }
+.dashboard-trend figcaption span { color: var(--cobalt-deep); text-align: center; overflow-wrap: anywhere; }
 .dashboard-trend__empty, .dashboard-trend .dashboard-error { display: grid; min-height: 172px; place-content: center; justify-items: center; margin-top: 12px; text-align: center; }
 .dashboard-trend__empty { color: var(--muted); background: repeating-linear-gradient(transparent 0 42px, rgba(15,23,42,.065) 42px 43px); font-size: 14px; }
 .dashboard-error { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; padding: 16px; background: #fdf0e9; color: #93291c; }
@@ -50,6 +54,9 @@
 .dashboard-table__row > * { padding: 0 10px; min-width: 0; overflow-wrap: anywhere; }
 .dashboard-table__row > span:first-child { display: flex; align-items: center; gap: 14px; padding-left: 20px; font-weight: 700; font-size: 16px; }
 .dashboard-table__row .qr-specimen { flex: none; width: 72px; height: 72px; }
+.dashboard-table__arrow { display: none; }
+.dashboard-table a.dashboard-table__row { scroll-margin-top: 72px; }
+.dashboard-table a.dashboard-table__row:is(:focus-visible, :active) { background-color: #edf2ff; outline-offset: -3px; }
 .dashboard-table__row > :last-child { text-align: right; padding-right: 20px; }
 .dashboard-table__row strong { color: var(--cobalt-deep); font: 700 18px var(--font-mono); }
 .dashboard-table__row time { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -73,6 +80,13 @@
 .recent-submissions a strong { align-self: end; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .recent-submissions a small { grid-column: 2; align-self: start; color: var(--muted); }
 .recent-submissions a svg { width: 19px; grid-column: 3; grid-row: 1 / 3; }
+.dashboard-view--overview { padding-block: 24px; row-gap: 18px; }
+.dashboard-view--overview :is(.dashboard-trend, .recent-submissions) { padding: 18px 20px; }
+.dashboard-view--overview .dashboard-trend svg { height: 124px; }
+.dashboard-view--overview .dashboard-trend :is(.dashboard-trend__empty, .dashboard-error) { margin-top: 8px; min-height: 144px; }
+.dashboard-view--overview .recent-submissions h2 { margin-bottom: 8px; }
+.dashboard-view--overview .recent-submissions a { min-height: 50px; }
+.dashboard-view--overview .dashboard-table__tools { padding-block: 12px; }
 .dashboard-create-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(8,11,13,.65); }
 .dashboard-create { position: fixed; top: 50%; left: 50%; z-index: 91; width: min(460px, calc(100vw - 36px)); max-height: calc(100dvh - 36px); overflow-y: auto; padding: clamp(20px, 5vw, 32px); transform: translate(-50%, -50%); border: 1px solid var(--hairline); background: var(--paper-bright); color: var(--ink); box-shadow: 8px 8px 0 var(--cobalt), var(--shadow-paper); }
 .dashboard-create__title { font-size: 26px; font-weight: 800; }
@@ -99,7 +113,7 @@
   .dashboard-view__heading, .dashboard-table__tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .dashboard-view__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .dashboard-view__actions .button { font-size: 14px; gap: 6px; padding: 0 6px; }
-  .dashboard-view article, .recent-submissions, .dashboard-table__tools { padding: 16px 14px; }
+  .dashboard-view :is(article, .recent-submissions), .dashboard-table__tools { padding: 16px 14px; }
   .dashboard-view h2 { font-size: 18px; }
   .dashboard-view article header { gap: 6px; flex-wrap: wrap; }
   .dashboard-view article header span { font-size: 13px; }
@@ -107,10 +121,12 @@
   .dashboard-trend__empty { min-height: 130px; }
   .dashboard-table__tools label { width: 100%; }
   .dashboard-table__head { display: none; }
-  .dashboard-table a.dashboard-table__row { min-height: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 16px 14px; }
+  .dashboard-table a.dashboard-table__row { min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 42%); gap: 8px 12px; padding: 14px; }
   .dashboard-table__row > *, .dashboard-table__row > span:first-child, .dashboard-table__row > :last-child { padding: 0; }
-  .dashboard-table__row > span:first-child { grid-column: 1 / -1; }
-  .dashboard-table__row > span:not(:first-child), .dashboard-table__row > time, .dashboard-table__row > strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-  .dashboard-table__row > *:not(:first-child)::before { flex: none; color: var(--muted); content: attr(data-label); font: 500 12px var(--font-sans); }
+  .dashboard-table__row > span:first-child { grid-column: 1 / -1; gap: 10px; }
+  .dashboard-table__arrow { display: block; flex: none; width: 20px; margin-left: auto; color: var(--cobalt-deep); }
+  .dashboard-table__row > span:not(:first-child), .dashboard-table__row > time, .dashboard-table__row > strong { font-size: 13px; }
+  .dashboard-table__row > span:nth-child(3) { text-align: right; }
+  .dashboard-table__row > strong::before { margin-right: 6px; color: var(--muted); content: attr(data-label); font: 500 12px var(--font-sans); }
   .dashboard-table__empty { padding: 22px 16px; }
 }

@@ -318,6 +318,36 @@
   margin: 0 auto;
 }
 
+.tp-mobile-proof { display: none; }
+.tp-editor-jumps {
+  grid-column: 1;
+  grid-row: 1;
+  place-self: center end;
+  display: flex;
+  padding: 3px;
+  background: var(--stage);
+  border: 1px solid rgb(255 255 255 / 24%);
+  z-index: 2;
+}
+.tp-editor-jumps button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--paper);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.tp-editor-jumps button:is(:hover, :focus-visible) { background: var(--cobalt); color: white; }
+.tp-editor-jumps button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tp-editor-jumps button { transition: background-color 160ms ease-out, transform 160ms ease-out; }
+  .tp-editor-jumps button:active { transform: scale(.97); }
+}
+
 .tp-qr-editor__header { grid-column: 1; grid-row: 1; min-height: 58px; margin: 0; }
 .tp-qr-editor__header p { margin: 0; }
 .tp-qr-editor__header h1 { font-size: clamp(36px, 3vw, 46px); line-height: 1.1; white-space: normal; }
@@ -418,6 +448,36 @@
   background: var(--paper-bright);
   scrollbar-width: none;
 }
+.tp-media-sample {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  width: min(100%, 420px);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 16px;
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tp-preview-modal__surface .tp-media-sample { padding-block: 32px; }
+.tp-media-sample__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  aspect-ratio: 8 / 5;
+  background: #e4edff;
+  color: var(--cobalt-deep);
+  font: 600 13px var(--font-mono);
+}
+.tp-media-sample__art svg:not([width]) { width: 88%; }
+.tp-media-sample__play { position: absolute; color: white; filter: drop-shadow(0 2px 4px #112e76); }
+.tp-media-sample figcaption { display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
+.tp-media-sample strong { font-size: 18px; }
+.tp-media-sample figcaption span { color: var(--cobalt-deep); font-weight: 700; }
+.tp-media-sample p { margin: 0; color: var(--muted); }
 .tp-scan-preview .public-content-page { min-height: 100%; padding: 12px; background: var(--paper-bright); }
 .tp-scan-preview .public-content-card { width: 100%; min-height: 0; padding: 16px; box-shadow: none; clip-path: none; }
 .tp-scan-preview .public-content-card__title { margin: 22px 0 18px; }
@@ -461,7 +521,7 @@
   backdrop-filter: blur(12px);
 }
 .tp-publish-panel__header h2 { font-size: 18px; line-height: 24px; }
-.tp-publish-panel__meta { justify-content: flex-start; gap: 18px; font-size: 10px; }
+.tp-publish-panel__meta { justify-content: flex-start; gap: 18px; font-size: 12px; }
 .tp-publish-panel__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .tp-publish-panel__actions .button { min-width: 88px; min-height: 44px; gap: 6px; padding: 0 10px; font-size: 13px; }
 .tp-publish-panel__actions .button svg { width: 17px; height: 17px; }
@@ -480,6 +540,7 @@
 .tp-publish-panel__actions .button--teal:disabled,
 .tp-qr-editor .button[aria-busy="true"] { opacity: .8; }
 @media (min-width: 861px) {
+  .tp-qr-editor__header { padding-right: 320px; }
   .tp-qr-editor__header > div { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: end; }
   .tp-qr-editor__header .index-label { grid-column: 1 / -1; }
   .tp-qr-editor__header h1 { margin: 0; }
@@ -506,8 +567,14 @@
 .tp-scan-preview__viewport:focus-visible { outline: 2px solid var(--cobalt); outline-offset: -4px; }
 
 @media (max-width: 860px) {
-  .tp-qr-editor { height: calc(100dvh - 64px); min-height: 0; overflow: auto; padding: 16px 16px calc(108px + env(safe-area-inset-bottom)); }
-  .tp-qr-editor__workspace { gap: 14px; }
+  .project-shell__content:has(> .tp-qr-editor) { min-height: 100dvh; padding-bottom: 0; background: var(--stage); }
+  .tp-qr-editor { height: calc(100dvh - 60px - 100px - max(12px, env(safe-area-inset-bottom))); min-height: 0; overflow: auto; padding: 16px; scroll-padding: 64px 0 12px; }
+  .tp-editor-jumps { position: sticky; top: -16px; grid-row: 3; justify-self: stretch; }
+  .tp-editor-jumps button { padding: 0 5px; font-size: 13px; }
+  .tp-qr-editor__grid { grid-row: 4; }
+  .tp-publish-panel { grid-row: 5; }
+  .tp-mobile-proof { display: block; grid-column: 1 / -1; color: var(--paper); font-size: 13px; line-height: 18px; text-align: center; }
+  .tp-qr-editor > .tp-toast { bottom: calc(124px + env(safe-area-inset-bottom)); }
   .tp-qr-editor__header { min-height: 0; }
   .tp-qr-editor__header h1 { font-size: clamp(36px, 10vw, 48px); }
   .tp-qr-editor__grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -521,10 +588,10 @@
   .tp-scan-preview__viewport { height: 440px; }
   .tp-publish-panel { position: static; grid-template-columns: 1fr; gap: 10px; padding: 12px 14px; backdrop-filter: none; }
   .tp-publish-panel__meta { flex-wrap: wrap; }
-  .tp-publish-panel__actions { position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; z-index: 60; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px; border: 1px solid rgba(242, 239, 232, .3); background: rgba(8, 11, 13, .96); box-shadow: 0 12px 28px rgba(0, 0, 0, .35); }
+  .tp-publish-panel__actions { position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; z-index: 60; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px; border: 1px solid rgba(242, 239, 232, .3); background: var(--stage); box-shadow: 0 12px 28px rgba(0, 0, 0, .35); }
   .tp-publish-panel__actions .button { min-width: 0; min-height: 48px; padding: 0 4px; font-size: 12px; }
-  .tp-qr-editor :is(input, textarea, select) { scroll-margin-bottom: 104px; }
-  .tp-version-track { min-height: 60px; }
+  .tp-qr-editor :is(input, textarea, select) { scroll-margin-bottom: 12px; }
+  .tp-version-track { grid-row: 6; min-height: 60px; }
   .tp-preview-modal__surface { max-height: calc(100dvh - 44px); }
   .tp-preview-modal { padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)); }
 }

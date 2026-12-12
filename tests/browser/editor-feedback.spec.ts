@@ -31,9 +31,13 @@ test("编辑器可恢复加载，区分未保存、本地草稿与已发布版�
   await dialog.getByRole("button", { name: "确认发布" }).click();
   await expect(page.getByRole("button", { name: "已发布", exact: true })).toBeDisabled();
 
+  await expect(page.locator("#qr-result h2")).toContainText("当前线上版");
   const proof = page.locator(".tp-publish-panel__state");
   await page.getByLabel("正文").fill("第二版 · 稿件 📄");
   await expect(proof).toHaveText("修改未保存");
+  await expect(page.locator("#qr-result h2")).toContainText("草稿预览");
+  await expect(page.locator("#qr-artwork .tp-status")).toHaveText("线上 V1");
+  if (testInfo.project.name === "mobile") await expect(page.locator(".tp-mobile-proof")).toBeInViewport();
   if (testInfo.project.name === "mobile") await page.getByRole("button", { name: "打开项目导航" }).click();
   await page.getByRole("link", { name: "返回工作台" }).click();
   await page.getByRole("dialog", { name: "草稿尚未保存" }).getByRole("button", { name: "取消" }).click();

@@ -57,9 +57,8 @@ function codeStatusLabel(code: CodeSummary): Filter {
   return code.publishedVersionId ? "已发布" : "草稿";
 }
 
-function trendPoints(values: number[]): string {
+function trendPoints(values: number[], maximum: number): string {
   if (values.length < 2) return "0,210 560,210";
-  const maximum = Math.max(...values, 1);
   return values.map((value, index) => `${(index / (values.length - 1)) * 560},${210 - (value / maximum) * 180}`).join(" ");
 }
 
@@ -107,6 +106,9 @@ export function DashboardView() {
   const metricTotals = useMemo(() => new Map(analytics?.byCode.map((code) => [code.codeId, code[metric]])), [analytics, metric]);
   const trend = analytics?.trend.map((point) => point[metric]) ?? [];
   const total = trend.reduce((sum, value) => sum + value, 0);
+  const peak = Math.max(0, ...trend);
+  const startDate = analytics?.trend[0]?.date;
+  const endDate = analytics?.trend.at(-1)?.date;
   const codes = listQuery.data?.items;
   const visibleCodes = useMemo(() => {
     const keyword = search.trim().toLowerCase();
@@ -178,10 +180,17 @@ export function DashboardView() {
               {metricOptions.map((item) => <Tabs.Trigger key={item.key} value={item.key}>{item.label}</Tabs.Trigger>)}
             </Tabs.List>
             {metricOptions.map((item) => <Tabs.Content key={item.key} value={item.key}>
-              {analyticsError ?? (total > 0 ? <svg key={days} viewBox="0 0 560 230" role="img" aria-label={`最近 ${days} 天${metricLabel}趋势`}>
-                {[0, 1, 2, 3].map((index) => <line key={index} x1="0" x2="560" y1={index * 65 + 15} y2={index * 65 + 15} />)}
-                <polyline pathLength={1} points={trendPoints(trend)} />
-              </svg> : <p className="dashboard-trend__empty" role="status">{analytics ? "所选时间范围内暂无统计数据" : "正在加载统计数据…"}</p>)}
+              {analyticsError ?? (peak > 0 ? <figure>
+                <svg key={days} viewBox="0 0 560 230" preserveAspectRatio="none" role="img" aria-label={`最近 ${days} 天${metricLabel}趋势`}>
+                  {[0, 1, 2, 3].map((index) => <line key={index} x1="0" x2="560" y1={index * 65 + 15} y2={index * 65 + 15} />)}
+                  <polyline points={trendPoints(trend, peak)} />
+                </svg>
+                <figcaption>
+                  <time dateTime={startDate}>{startDate}</time>
+                  <span>单日峰值 {peak.toLocaleString("zh-CN")}</span>
+                  <time dateTime={endDate}>{endDate}</time>
+                </figcaption>
+              </figure> : <p className="dashboard-trend__empty" role="status">{analytics ? "所选时间范围内暂无统计数据" : "正在加载统计数据…"}</p>)}
             </Tabs.Content>)}
           </Tabs.Root>
         </article>}
@@ -225,7 +234,11 @@ export function DashboardView() {
           </div> : visibleCodes.map((code) => {
             const status = codeStatusLabel(code);
             return <Link className="dashboard-table__row" to={`/app/codes/${code.id}/qr`} key={code.id}>
-              <span><QrSpecimen data={`${window.location.origin}/s/${code.slug}`} size={72} background="#fff" />{code.title}</span>
+              <span>
+                <QrSpecimen data={`${window.location.origin}/s/${code.slug}`} size={72} background="#fff" />
+                <span>{code.title}</span>
+                <ArrowRight className="dashboard-table__arrow" aria-hidden="true" />
+              </span>
               <span data-label="类型">{typeLabels[code.contentType] ?? "活码"}</span>
               <span data-label="状态"><i className={`project-status project-status--${status}`}>{status}</i></span>
               <time data-label="最近更新" dateTime={code.updatedAt}>{new Date(code.updatedAt).toLocaleString("zh-CN")}</time>

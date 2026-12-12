@@ -1,6 +1,8 @@
 .dashboard-filters, .dashboard-trend__controls, .dashboard-trend__metrics { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .dashboard-trend__controls { margin-top: 18px; }
 .dashboard-trend__metrics { margin-top: 10px; }
+.dashboard-view--overview .dashboard-trend__controls { margin-top: 12px; }
+.dashboard-view--overview .dashboard-trend__metrics { margin-top: 6px; }
 .dashboard-filters button, .dashboard-trend__controls button, .dashboard-trend__metrics button { min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--hairline); color: var(--ink); font-size: 14px; cursor: pointer; }
 .dashboard-filters button { min-width: 68px; }
 .dashboard-filters button[aria-pressed="true"], .dashboard-trend__controls button[aria-pressed="true"] { border-color: var(--cobalt); background: rgba(37,99,235,.09); color: var(--cobalt-deep); font-weight: 700; }
@@ -34,10 +36,10 @@
     transition: transform var(--dur-fast) var(--ease-paper), color var(--dur-fast) ease, background-color var(--dur-fast) ease;
   }
   .dashboard-view button:not(.button):active { transform: translateY(1px); }
-  .dashboard-view__heading h1, .dashboard-types__grid, .dashboard-table a.dashboard-table__row:nth-of-type(-n+5), .recent-submissions a {
+  .dashboard-view__heading h1, .dashboard-types__grid {
     animation: dashboard-enter var(--dur-med) var(--ease-paper) backwards;
   }
-  .dashboard-trend polyline { stroke-dasharray: 1; animation: dashboard-draw var(--dur-slow) ease-out; }
+  .dashboard-trend polyline { animation: dashboard-fade var(--dur-fast) ease-out; }
   .dashboard-spinner { animation: dashboard-spin .85s linear infinite; }
   .dashboard-create-overlay { animation: dashboard-fade var(--dur-fast) ease-out; }
   .dashboard-create { animation: dashboard-open var(--dur-med) var(--ease-paper); }
@@ -53,4 +55,3 @@
 @keyframes dashboard-fade { from { opacity: 0; } }
 @keyframes dashboard-dismiss { to { opacity: 0; } }
 @keyframes dashboard-spin { to { transform: rotate(1turn); } }
-@keyframes dashboard-draw { from { stroke-dashoffset: 1; } }
