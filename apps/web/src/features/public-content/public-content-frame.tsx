@@ -5,7 +5,7 @@ import { toVCard, validateSafeUrl } from "@tpqr/content";
 import "./public-content-overrides.css";
 
 type PublicEvent = "view" | "click" | "download" | "play";
-type Props = { data: PublicContentResponse; onEvent?: (event: PublicEvent) => void; autoRedirectUrl?: boolean; urlRedirectPreview?: boolean };
+type Props = { editorPreview?: boolean; data: PublicContentResponse; onEvent?: (event: PublicEvent) => void; autoRedirectUrl?: boolean; urlRedirectPreview?: boolean };
 
 function assetUrl(data: PublicContentResponse, id: string) {
   return data.assets.find((asset) => asset.id === id)?.url ?? `/api/public/${encodeURIComponent(data.code.slug)}/assets/${encodeURIComponent(id)}`;
@@ -72,7 +72,7 @@ function contentTitle(content: ActiveContent): string {
   return "";
 }
 
-export function PublicContentFrame({ data, onEvent, autoRedirectUrl = false, urlRedirectPreview = false }: Props) {
+export function PublicContentFrame({ editorPreview = false, data, onEvent, autoRedirectUrl = false, urlRedirectPreview = false }: Props) {
   const { code } = data;
   const content = code.content;
   const copy = useCopy();
@@ -156,7 +156,7 @@ export function PublicContentFrame({ data, onEvent, autoRedirectUrl = false, url
 
   return <main className={pageClass} data-content-type={content.type}>
     <article className={cardClass}>
-      {!imageOnly ? <header className="public-content-card__toolbar"><span className="public-content-card__type">{content.type.toUpperCase()}</span><div className="public-content-card__header-actions"><button type="button" aria-label="分享" onClick={() => void share()}><Share2 /></button>{copy.copied ? <span className="public-copy-status" role="status"><Check />已复制链接</span> : copy.failed ? <span className="public-copy-status public-copy-status--error" role="status">复制失败</span> : null}</div></header> : null}
+      {!imageOnly && !editorPreview ? <header className="public-content-card__toolbar"><span className="public-content-card__type">{content.type.toUpperCase()}</span><div className="public-content-card__header-actions"><button type="button" aria-label="分享" onClick={() => void share()}><Share2 /></button>{copy.copied ? <span className="public-copy-status" role="status"><Check />已复制链接</span> : copy.failed ? <span className="public-copy-status public-copy-status--error" role="status">复制失败</span> : null}</div></header> : null}
       {!imageOnly && title ? <div className="public-content-card__title"><h1>{title}</h1></div> : null}
       {error ? <p className="public-error" role="alert">{error}</p> : body}
     </article>

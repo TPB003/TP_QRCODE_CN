@@ -31,6 +31,7 @@ test.describe("QR editor workbench layout", () => {
     await expect(page.locator(".tp-qr-preview")).toBeVisible({ timeout: 20000 });
     await expect(page.locator(".tp-scan-preview")).toBeVisible();
     await expect(page.locator(".tp-scan-preview")).toContainText("预览内容");
+    await expect(page.locator(".tp-scan-preview").getByRole("button", { name: "分享", exact: true })).toHaveCount(0);
     await expect(page.locator(".tp-style-panel")).toBeVisible();
     await expect(page.locator(".tp-publish-panel")).toBeVisible();
     await expect(page.locator(".tp-qr-editor__stage-tabs")).toHaveCount(0);
@@ -84,6 +85,7 @@ test.describe("QR editor workbench layout", () => {
     await page.getByRole("button", { name: "预览", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "草稿预览" })).toBeVisible();
     await expect(page.getByRole("button", { name: "关闭预览" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "分享", exact: true })).toHaveCount(0);
     await expect(page.getByRole("dialog", { name: "草稿预览" }).getByRole("button", { name: "复制文字" })).toHaveCSS("color", "rgb(15, 23, 42)");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "草稿预览" })).toHaveCount(0);
@@ -112,6 +114,31 @@ test.describe("QR editor workbench layout", () => {
     await expect(page).toHaveURL(new RegExp(`/app/codes/${code.id}/qr$`));
   });
 
+  test("未上传时预览展示只读样例，不访问占位资源", async ({ page }, testInfo) => {
+    await authenticate(page, `samples-${testInfo.project.name}-${Date.now()}@active.tpqr.test`);
+    const created = await page.request.post("/api/codes", {
+      data: { title: "模拟预览", content: { type: "text", text: "" } },
+    });
+    const code = (await json<{ id: string }>(created)).data;
+    if (!code) throw new Error("code creation failed");
+    const requests: string[] = [];
+    page.on("request", request => {
+      if (request.url().includes("/assets/00000000-")) requests.push(request.url());
+    });
+    for (const [type, label] of Object.entries({ image: "图片", video: "视频", audio: "音频", file: "文件" })) {
+      await page.goto(`/app/codes/${code.id}/qr?type=${type}`);
+      const preview = page.locator(".tp-scan-preview");
+      await expect(preview).toContainText(label + "示例 · 不会发布");
+      await expect(preview.locator("img, video, audio, a, button")).toHaveCount(0);
+      await page.getByRole("button", { name: "预览", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toContainText(label + "示例 · 不会发布");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
+    expect(requests).toEqual([]);
+  });
+
   test("renders image, video, audio, file, and contact in the live scan preview", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium", "content model coverage runs once on desktop");
     await authenticate(page, `qr-content-preview-${Date.now()}@active.tpqr.test`);
@@ -123,9 +150,12 @@ test.describe("QR editor workbench layout", () => {
     if (!code) throw new Error("code creation failed");
 
     await page.goto(`/app/codes/${code.id}/qr`);
-    await expect(page.locator(".tp-scan-preview")).toContainText("图片加载失败");
+    const sample = page.getByRole("figure", { name: "图片模拟样例" });
+    await expect(sample).toBeVisible();
+    await expect(page.locator(".tp-scan-preview img")).toHaveCount(0);
     await page.locator(".tp-content-fields input[type=file]").setInputFiles(path.join(process.cwd(), "tmp", "fixtures", "sample-image.png"));
     await expect(page.locator(".tp-scan-preview__viewport .public-image-only")).toBeVisible();
+    await expect(sample).toHaveCount(0);
     await expect(page.locator(".tp-scan-preview")).not.toContainText("图片加载失败");
 
     async function uploadAsset(name: string, mimeType: string, buffer: Buffer) {

@@ -37,7 +37,8 @@ data, personal QR codes, and generated reports are never committed.
 - Draft editing, readable content previews, revision checks, immutable
   publishing, and QR style controls. The editor keeps the QR image and the
   current scan-result page visible together, including an in-place preview of
-  validated URL redirects. Unsaved style changes warn before leaving;
+  validated URL redirects. Before upload, media drafts display labeled,
+  non-publishable samples. Sharing stays on the public page. Unsaved style changes warn before leaving;
   publishing and code deletion use in-app confirmation dialogs. The editor
   labels draft previews separately from the live version. Jump controls take
   keyboard and touch users to content, styling, QR artwork or the scan result. Motion
