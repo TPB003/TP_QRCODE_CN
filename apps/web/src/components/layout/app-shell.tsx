@@ -1,9 +1,10 @@
 import { useEffect, useState, type CSSProperties, type PropsWithChildren } from "react";
 import { BarChart3, FolderKanban, LayoutDashboard, LogOut, PanelsTopLeft, UserCircle2 } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useOutletContext } from "react-router-dom";
 import { LogoMark } from "@client/components/ui/logo-mark";
 import { generatedAssets } from "@client/lib/assets";
-import { api } from "@client/lib/api";
+import { useLogout } from "@client/components/auth/use-session";
+import type { api } from "@client/lib/api";
 import "./shell.css";
 
 const globalNavigation = [
@@ -18,17 +19,9 @@ export function AppShell({ children }: PropsWithChildren) {
   const requestedView = new URLSearchParams(location.search).get("view");
   const activeView = requestedView === "codes" || requestedView === "types" || requestedView === "analytics" ? requestedView : "overview";
   const [menuOpen, setMenuOpen] = useState(false);
-  const [userLabel, setUserLabel] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void api.me().then((user) => {
-      if (active) setUserLabel(user.displayName || user.email);
-    }).catch(() => {
-      if (active) setUserLabel(null);
-    });
-    return () => { active = false; };
-  }, []);
+  const { user } = useOutletContext<{ user: Awaited<ReturnType<typeof api.me>> }>();
+  const userLabel = user.displayName || user.email;
+  const logout = useLogout(() => window.location.assign("/login"));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -39,11 +32,6 @@ export function AppShell({ children }: PropsWithChildren) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
 
-  async function handleLogout() {
-    await api.logout().catch(() => undefined);
-    window.location.assign("/login");
-  }
-
   return (
     <div
       className="app-shell"
@@ -51,7 +39,7 @@ export function AppShell({ children }: PropsWithChildren) {
     >
       <header className="app-topbar">
         <Link to="/"><LogoMark inverted /></Link>
-        <div className="app-topbar__account" aria-label="个人账号"><UserCircle2 /><span>{userLabel ?? "个人账号"}</span><button type="button" onClick={() => void handleLogout()}><LogOut />退出登录</button></div>
+        <div className="app-topbar__account" aria-label="个人账号"><UserCircle2 /><span>{userLabel}</span><button type="button" disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut />退出登录</button></div>
         <button className="shell-menu-button" type="button" aria-label="打开工作台导航" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
           <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
         </button>
@@ -65,10 +53,11 @@ export function AppShell({ children }: PropsWithChildren) {
           })}
         </nav>
         <div className="shell-account-card" aria-label="个人账号">
-          <div className="shell-account-card__identity"><UserCircle2 aria-hidden="true" /><div><strong>个人账号</strong><span>{userLabel ?? "正在读取账号"}</span></div></div>
-          <button className="shell-account-card__logout" type="button" onClick={() => void handleLogout()}><LogOut aria-hidden="true" />退出登录</button>
+          <div className="shell-account-card__identity"><UserCircle2 aria-hidden="true" /><div><strong>个人账号</strong><span>{userLabel}</span></div></div>
+          <button className="shell-account-card__logout" type="button" disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut aria-hidden="true" />退出登录</button>
         </div>
       </aside>
+      {logout.isError && <p className="tp-toast tp-toast--error" role="alert">退出失败，请重试。</p>}
       <main className="app-shell__content">{children}</main>
     </div>
   );

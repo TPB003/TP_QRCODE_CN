@@ -72,6 +72,11 @@
   to { opacity: 1; transform: translate(-50%, -50%); }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .tp-confirm-dialog__overlay[data-state="closed"] { animation: tp-confirm-fade-in 140ms ease-in reverse; }
+  .tp-confirm-dialog[data-state="closed"] { animation: tp-confirm-settle 140ms ease-in reverse; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tp-confirm-dialog__overlay,
   .tp-confirm-dialog { animation: none; }

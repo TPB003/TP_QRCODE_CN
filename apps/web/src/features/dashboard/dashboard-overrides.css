@@ -1,26 +1,56 @@
-.dashboard-trend__controls, .dashboard-trend__metrics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.dashboard-trend__controls button, .dashboard-trend__metrics button { min-height: 38px; padding: 0 13px; border: 1px solid var(--hairline); background: rgba(255,255,255,.36); color: var(--ink); cursor: pointer; }
-.dashboard-trend__controls button[aria-pressed="true"], .dashboard-trend__metrics button[aria-selected="true"] { border-color: var(--cobalt); background: rgba(37,99,235,.1); color: var(--cobalt); font-weight: 800; }
-.dashboard-analytics { grid-column: 1 / -1; padding: 28px; }
-.dashboard-analytics header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.dashboard-analytics h2 { margin: 0; }
-.dashboard-analytics header span { color: var(--muted); }
-.dashboard-analytics__row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: baseline; min-height: 58px; padding: 0 4px; border-bottom: 1px dashed var(--hairline); }
-.dashboard-analytics__row strong { color: var(--cobalt); font-size: 22px; }
+.dashboard-filters, .dashboard-trend__controls, .dashboard-trend__metrics { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.dashboard-trend__controls { margin-top: 18px; }
+.dashboard-trend__metrics { margin-top: 10px; }
+.dashboard-filters button, .dashboard-trend__controls button, .dashboard-trend__metrics button { min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--hairline); color: var(--ink); font-size: 14px; cursor: pointer; }
+.dashboard-filters button { min-width: 68px; }
+.dashboard-filters button[aria-pressed="true"], .dashboard-trend__controls button[aria-pressed="true"] { border-color: var(--cobalt); background: rgba(37,99,235,.09); color: var(--cobalt-deep); font-weight: 700; }
+.dashboard-trend__metrics button { position: relative; border: 0; border-bottom: 1px solid var(--hairline); }
+.dashboard-trend__metrics button::after { position: absolute; bottom: -1px; inset-inline: 0; height: 3px; transform: scaleX(0); background: var(--cobalt); content: ""; }
+.dashboard-trend__metrics button[aria-selected="true"] { color: var(--cobalt-deep); font-weight: 700; }
+.dashboard-trend__metrics button[aria-selected="true"]::after { transform: scaleX(1); }
+.dashboard-analytics { align-self: start; max-height: 440px; overflow: auto; scrollbar-width: none; }
+.dashboard-analytics header { flex-wrap: wrap; margin-bottom: 16px; }
+.dashboard-analytics__row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; min-height: 58px; border-top: 1px dashed var(--hairline); }
+.dashboard-analytics__row span { overflow-wrap: anywhere; }
+.dashboard-analytics__row strong { color: var(--cobalt-deep); font: 700 20px var(--font-mono); }
 .dashboard-analytics__row small { color: var(--muted); }
-.dashboard-types { grid-column: 1 / -1; padding: 28px; }
-.dashboard-types > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-.dashboard-types h2 { margin: 0; }
-.dashboard-types header span { color: var(--muted); }
+.dashboard-types { grid-column: 1 / -1; }
+.dashboard-types header { margin-bottom: 20px; }
 .dashboard-types__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.dashboard-types__grid button { display: grid; min-height: 132px; align-content: center; justify-items: start; gap: 8px; padding: 18px; border: 1px solid var(--hairline); background: rgba(255,255,255,.3); color: var(--ink); text-align: left; cursor: pointer; }
-.dashboard-types__grid button:hover, .dashboard-types__grid button:focus-visible { border-color: var(--cobalt); background: rgba(37,99,235,.08); }
+.dashboard-types__grid button { display: grid; min-height: 132px; align-content: center; justify-items: start; gap: 8px; padding: 18px; border: 1px solid var(--hairline); background: white; color: var(--ink); text-align: left; cursor: pointer; }
 .dashboard-types__grid button svg { width: 26px; color: var(--cobalt); }
 .dashboard-types__grid button strong { font-size: 17px; }
 .dashboard-types__grid button small { color: var(--muted); }
 @media (max-width: 700px) {
-  .dashboard-types { padding: 20px 16px; }
-  .dashboard-types > header { display: grid; gap: 6px; }
+  .dashboard-filters button, .dashboard-trend__controls button, .dashboard-trend__metrics button { min-width: 0; padding: 0 2px; }
   .dashboard-types__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-types__grid button { min-height: 116px; padding: 14px; }
 }
+@media (hover: hover) {
+  .dashboard-view button:not(.button):hover, .dashboard-table a.dashboard-table__row:hover, .recent-submissions a:hover { background-color: #edf2ff; color: var(--cobalt-deep); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-view :is(a, button):not(.button), .dashboard-trend__metrics button::after, .recent-submissions a svg {
+    transition: transform var(--dur-fast) var(--ease-paper), color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+  }
+  .dashboard-view button:not(.button):active { transform: translateY(1px); }
+  .dashboard-view__heading h1, .dashboard-types__grid, .dashboard-table a.dashboard-table__row:nth-of-type(-n+5), .recent-submissions a {
+    animation: dashboard-enter var(--dur-med) var(--ease-paper) backwards;
+  }
+  .dashboard-trend polyline { stroke-dasharray: 1; animation: dashboard-draw var(--dur-slow) ease-out; }
+  .dashboard-spinner { animation: dashboard-spin .85s linear infinite; }
+  .dashboard-create-overlay { animation: dashboard-fade var(--dur-fast) ease-out; }
+  .dashboard-create { animation: dashboard-open var(--dur-med) var(--ease-paper); }
+  .dashboard-create-overlay[data-state="closed"] { animation: dashboard-dismiss var(--dur-fast) ease-in; }
+  .dashboard-create[data-state="closed"] { animation: dashboard-dismiss var(--dur-fast) ease-in; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dashboard-types__grid button:hover { transform: translateY(-3px); }
+  .recent-submissions a:hover svg { transform: translateX(3px); }
+}
+@keyframes dashboard-enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes dashboard-open { from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); } }
+@keyframes dashboard-fade { from { opacity: 0; } }
+@keyframes dashboard-dismiss { to { opacity: 0; } }
+@keyframes dashboard-spin { to { transform: rotate(1turn); } }
+@keyframes dashboard-draw { from { stroke-dashoffset: 1; } }

@@ -9,7 +9,20 @@
     <title>TPQRCODE</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="load-error" hidden role="alert" style="padding: 4rem 1.5rem; text-align: center; background: #f2efe8; color: #0f172a">
+        <p>页面资源加载失败，请检查网络连接。</p>
+        <a href="">重新加载</a>
+      </main>
+    </div>
+    <script>
+      window.addEventListener("error", (event) => {
+        const fallback = document.getElementById("load-error");
+        if (fallback && event.target instanceof HTMLScriptElement && event.target.type === "module") {
+          fallback.hidden = false;
+        }
+      }, true);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

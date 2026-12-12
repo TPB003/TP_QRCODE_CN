@@ -26,7 +26,7 @@ const renderSchema = z.object({
   cornerSquareStyle: z.enum(["square", "dot", "extra-rounded"]).default("extra-rounded"),
   cornerDotStyle: z.enum(["square", "dot", "extra-rounded"]).default("dot"),
   logoAssetId: z.string().uuid().nullable().optional().default(null),
-  logoSize: z.number().int().min(0).max(100).optional(),
+  logoSize: z.number().int().min(0).max(128).optional(),
   frameText: z.string().trim().max(40).optional().default(""),
   showFrame: z.boolean().optional().default(false),
   errorCorrectionLevel: z.enum(["L", "M", "Q", "H"]).optional().default("M"),
@@ -94,6 +94,7 @@ function codePayload(row: CodeRow) {
     id: row.id, slug: row.slug, title: row.title, contentType: row.content_type,
     content: jsonParse<ActiveContent>(row.draft_content_json, { type: "text", title: "", text: "" }),
     render: jsonParse<QrRenderConfig>(row.draft_render_json, defaultRender()), revision: row.revision,
+    lastPublishedRevision: row.last_published_revision ?? null,
     status: row.status, publishedVersionId: row.published_version_id, publishedVersion: row.published_version ?? null, createdAt: row.created_at, updatedAt: row.updated_at,
   };
 }

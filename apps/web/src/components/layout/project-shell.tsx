@@ -1,34 +1,18 @@
 import { useEffect, useState, type CSSProperties, type PropsWithChildren } from "react";
 import { ArrowLeft, BarChart3, History, LogOut, QrCode, ScanLine, Settings, UserCircle2 } from "lucide-react";
-import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, NavLink, useOutletContext, useParams } from "react-router-dom";
 import { LogoMark } from "@client/components/ui/logo-mark";
 import { generatedAssets } from "@client/lib/assets";
-import { api } from "@client/lib/api";
+import { useLogout } from "@client/components/auth/use-session";
+import type { api } from "@client/lib/api";
 import "./shell.css";
 
 export function ProjectShell({ children }: PropsWithChildren) {
   const { projectId = "" } = useParams();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [authChecked, setAuthChecked] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [userLabel, setUserLabel] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void api.me().then((user) => {
-      if (active) {
-        setUserLabel(user.displayName || user.email);
-        setAuthChecked(true);
-      }
-    }).catch(() => navigate(`/login?next=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`, { replace: true }));
-    return () => { active = false; };
-  }, [location, navigate]);
-
-  async function handleLogout() {
-    await api.logout().catch(() => undefined);
-    window.location.assign("/login");
-  }
+  const { user } = useOutletContext<{ user: Awaited<ReturnType<typeof api.me>> }>();
+  const userLabel = user.displayName || user.email;
+  const logout = useLogout(() => window.location.assign("/login"));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -38,8 +22,6 @@ export function ProjectShell({ children }: PropsWithChildren) {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
-
-  if (!authChecked) return <div className="route-loading" role="status">正在检查登录状态…</div>;
 
   const projectNavigation = [
     { to: `/app/codes/${projectId}/qr`, label: "二维码编辑", icon: QrCode },
@@ -59,7 +41,7 @@ export function ProjectShell({ children }: PropsWithChildren) {
         <Link to="/"><LogoMark inverted compact /></Link>
         <strong>项目工作台</strong>
         <span className="project-topbar__brand">TP QR PAPER WORKBENCH</span>
-        <span className="project-topbar__account" aria-label="个人账号"><UserCircle2 aria-hidden="true" />{userLabel ?? "个人账号"}</span>
+        <span className="project-topbar__account" aria-label="个人账号"><UserCircle2 aria-hidden="true" />{userLabel}</span>
         <button className="shell-menu-button" type="button" aria-label="打开项目导航" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
           <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
         </button>
@@ -72,10 +54,11 @@ export function ProjectShell({ children }: PropsWithChildren) {
           ))}
         </nav>
         <div className="shell-account-card" aria-label="个人账号">
-          <div className="shell-account-card__identity"><UserCircle2 aria-hidden="true" /><div><strong>个人账号</strong><span>{userLabel ?? "正在读取账号"}</span></div></div>
-          <button className="shell-account-card__logout" type="button" onClick={() => void handleLogout()}><LogOut aria-hidden="true" />退出登录</button>
+          <div className="shell-account-card__identity"><UserCircle2 aria-hidden="true" /><div><strong>个人账号</strong><span>{userLabel}</span></div></div>
+          <button className="shell-account-card__logout" type="button" disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut aria-hidden="true" />退出登录</button>
         </div>
       </aside>
+      {logout.isError && <p className="tp-toast tp-toast--error" role="alert">退出失败，请重试。</p>}
       <main className="project-shell__content">{children}</main>
     </div>
   );

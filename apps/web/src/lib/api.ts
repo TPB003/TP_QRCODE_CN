@@ -14,6 +14,7 @@ export interface CodeSummary {
   content: ActiveContent;
   render: QrRenderConfig;
   publishedVersionId: string | null;
+  lastPublishedRevision?: number | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -27,7 +27,7 @@ export function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="tp-confirm-dialog__overlay" />
         <Dialog.Content className="tp-confirm-dialog" aria-describedby="tp-confirm-dialog-description">

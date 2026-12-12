@@ -1,29 +1,21 @@
-import { useEffect, useState, type PropsWithChildren } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { api } from "@client/lib/api";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { RouteFallback } from "@client/components/ui/route-fallback";
+import { useSession } from "./use-session";
 
-function safeNextPath(location: ReturnType<typeof useLocation>): string {
-  const next = `${location.pathname}${location.search}${location.hash}`;
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/app";
-}
-
-export function RequireAuth({ children }: PropsWithChildren) {
+export function RequireAuth() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const [status, setStatus] = useState<"checking" | "authorized">("checking");
-
-  useEffect(() => {
-    let active = true;
-    void api.me().then(() => {
-      if (active) setStatus("authorized");
-    }).catch(() => {
-      if (!active) return;
-      const next = encodeURIComponent(safeNextPath(location));
-      void navigate(`/login?next=${next}`, { replace: true });
-    });
-    return () => { active = false; };
-  }, [location, navigate]);
-
-  if (status === "checking") return <div className="route-loading" role="status">正在检查登录状态…</div>;
-  return <>{children}</>;
+  const session = useSession();
+  if (session.isPending) return <RouteFallback message="正在检查登录状态…" />;
+  if (session.isError) {
+    return <main className="route-fallback" role="alert">
+      <strong>暂时无法确认登录状态</strong>
+      <p>请检查网络连接后重试。</p>
+      <button type="button" className="button button--primary" onClick={() => void session.refetch()}>重试</button>
+    </main>;
+  }
+  if (!session.data) {
+    const next = encodeURIComponent(`${location.pathname}${location.search}${location.hash}`);
+    return <Navigate to={`/login?next=${next}`} replace />;
+  }
+  return <Outlet context={{ user: session.data }} />;
 }
