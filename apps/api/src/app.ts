@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { secureHeaders } from "hono/secure-headers";
+import { routePath } from "hono/route";
 import type { Bindings } from "@api/bindings";
 import { assetRoutes } from "@api/routes/asset-routes";
 import { authRoutes } from "@api/routes/auth-routes";
@@ -45,15 +46,42 @@ app.route("/api", projectRoutes);
 app.route("/api", assetRoutes);
 app.route("/api/public", publicRoutes);
 
-app.get("/api/health", (context) =>
-  context.json({
+app.get("/api/health", async (context) => {
+  context.header("Cache-Control", "no-store");
+  try {
+    // Each subquery touches at most one record, including on a large deployment.
+    await context.env.DB.prepare(`
+      SELECT EXISTS(SELECT id FROM users),
+             EXISTS(SELECT id FROM sessions),
+             EXISTS(SELECT id FROM auth_codes),
+             EXISTS(SELECT display_name FROM auth_identities),
+             EXISTS(SELECT id FROM oauth_states),
+             EXISTS(SELECT rate_key FROM rate_limits),
+             EXISTS(SELECT id FROM assets),
+             EXISTS(SELECT last_published_revision FROM qr_codes),
+             EXISTS(SELECT id FROM qr_code_versions),
+             EXISTS(SELECT asset_id FROM qr_code_assets),
+             EXISTS(SELECT id FROM qr_access_events),
+             EXISTS(SELECT code_id FROM analytics_daily_codes),
+             EXISTS(SELECT id FROM projects),
+             EXISTS(SELECT id FROM project_versions),
+             EXISTS(SELECT id FROM entity_codes),
+             EXISTS(SELECT id FROM submissions),
+             EXISTS(SELECT asset_id FROM submission_assets),
+             EXISTS(SELECT project_id FROM analytics_daily)
+    `).first();
+  } catch {
+    console.error("health_database_unavailable");
+    return context.json({ data: { status: "unavailable" } }, 503);
+  }
+  return context.json({
     data: {
       status: "ok",
       environment: context.env.ENVIRONMENT,
       timestamp: new Date().toISOString(),
     },
-  }),
-);
+  });
+});
 
 app.notFound((context) => {
   if (context.req.path.startsWith("/s/")) {
@@ -65,7 +93,7 @@ app.notFound((context) => {
   return context.json({ error: { code: "NOT_FOUND", message: "请求的资源不存在" } }, 404);
 });
 
-app.onError((error, context) => {
-  console.error(error);
+app.onError((_error, context) => {
+  console.error("api_request_failed", { method: context.req.method, route: routePath(context) });
   return context.json({ error: { code: "INTERNAL_ERROR", message: "服务器暂时无法处理请求" } }, 500);
 });
