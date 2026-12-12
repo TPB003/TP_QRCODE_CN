@@ -22,9 +22,12 @@ test("home header reflects the active account instead of showing login", async (
   await expect(accountLink).toHaveText(email);
   await expect(page.locator(".site-header__login")).toHaveCount(0);
   await expect(accountLink).toHaveAttribute("href", "/app");
+  await expect(page.getByText("需登录后使用", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "免费创建活码" })).toHaveAttribute("href", "/app?view=types");
 
   await page.locator(".site-header__logout").click();
   if (testInfo.project.name === "mobile") await page.getByRole("button", { name: "打开导航菜单" }).click();
   await expect(page.locator(".site-header__login")).toBeVisible();
   await expect(accountLink).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "免费创建活码" })).toHaveAttribute("href", "/login");
 });

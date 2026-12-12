@@ -11,7 +11,7 @@ const contentTypes = [
   { id: "image", label: "图片", icon: Image },
 ] as const;
 
-export function StylesSection() {
+export function StylesSection({ signedIn }: { signedIn: boolean }) {
   const [activeContent, setActiveContent] = useState<(typeof contentTypes)[number]["id"]>("text");
   const [selectedStyle, setSelectedStyle] = useState(0);
 
@@ -70,7 +70,7 @@ export function StylesSection() {
           <div><span>背景色</span><strong><i className="swatch swatch--paper" />#F2EFE8</strong></div>
           <div><span>中心 Logo</span><strong><i className="mini-logo">TP</i>开启</strong></div>
           <p><Check size={20} />所有样式都必须通过真实扫码验证</p>
-          <Link className="style-controls__action" to="/login">进入样式编辑器 <ArrowRight /></Link>
+          <Link className="style-controls__action" to={signedIn ? "/app?view=types" : "/login"}>进入样式编辑器 <ArrowRight /></Link>
         </div>
       </div>
     </section>

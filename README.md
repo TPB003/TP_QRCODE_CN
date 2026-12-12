@@ -18,6 +18,10 @@ data, personal QR codes, and generated reports are never committed.
 
 ## Features
 
+- The homepage generates a local QR preview without creating an account or
+  uploading data. Use arrow keys to switch types. File examples encode the
+  sample filename only. Signed-in visitors can go straight to the workbench.
+
 - Seven dynamic content types: image, video, audio, file, URL, contact (vCard),
   and text.
 - Email verification-code login and GitHub login with verified-email account
@@ -27,12 +31,16 @@ data, personal QR codes, and generated reports are never committed.
   and account analytics views. New accounts see a clear empty state, code
   details become readable cards on mobile, and the create dialog closes with
   Escape. Editor, versions, analytics, settings, and decoder keep direct
-  navigation back to the workbench.
+  navigation back to the workbench. Network failures offer a retry in place,
+  unavailable statistics stay separate from zero counts, and creation is
+  disabled while a request is pending.
 - Draft editing, readable content previews, revision checks, immutable
   publishing, and QR style controls. The editor keeps the QR image and the
   current scan-result page visible together, including an in-place preview of
   validated URL redirects. Unsaved style changes warn before leaving;
-  publishing and code deletion use in-app confirmation dialogs.
+  publishing and code deletion use in-app confirmation dialogs. The editor
+  distinguishes the latest published revision from newer drafts. Motion
+  follows the system reduced-motion setting.
 - Browser-generated PNG, SVG, WEBP, and JPG QR downloads, including optional
   frame text in the exported image.
 - Persistent local media storage on Aliyun by default, with optional private
@@ -49,7 +57,8 @@ data, personal QR codes, and generated reports are never committed.
 ## User workflow
 
 ```text
-login → workbench (overview/codes/types/analytics) → create or edit a code
+optional local demo → login → workbench (overview/codes/types/analytics)
+      → create or edit a code
       → review QR and live scan-result previews → confirm publish → render/download QR
       → scan URL code and redirect / open other public content pages
       → download/share → republish

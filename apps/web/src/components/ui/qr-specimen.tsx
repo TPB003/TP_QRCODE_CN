@@ -25,7 +25,6 @@ export function QrSpecimen({
   size = 180,
 }: QrSpecimenProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const qrRef = useRef<QRCodeStyling | null>(null);
 
   useEffect(() => {
     const qrCode = new QRCodeStyling({
@@ -33,7 +32,8 @@ export function QrSpecimen({
       width: size,
       height: size,
       margin: 8,
-      data,
+      // qr-code-styling's byte mode consumes the low byte of each character.
+      data: String.fromCharCode(...new TextEncoder().encode(data)),
       qrOptions: { errorCorrectionLevel: logo ? "H" : "Q" },
       dotsOptions: { type: dotType, color },
       cornersSquareOptions: { type: finderType, color },
@@ -41,7 +41,6 @@ export function QrSpecimen({
       backgroundOptions: { color: background },
     });
 
-    qrRef.current = qrCode;
     const container = containerRef.current;
     if (container) {
       container.replaceChildren();
@@ -49,14 +48,13 @@ export function QrSpecimen({
     }
 
     return () => {
-      qrRef.current = null;
       container?.replaceChildren();
     };
   }, [background, color, data, dotType, finderType, logo, size]);
 
   return (
     <div className={`qr-specimen ${className}`} role="img" aria-label={label}>
-      <div ref={containerRef} className="qr-specimen__canvas" />
+      <div ref={containerRef} className="qr-specimen__canvas" aria-hidden="true" />
       {logo ? <span className="qr-specimen__logo" aria-hidden="true">TP</span> : null}
     </div>
   );

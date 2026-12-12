@@ -7,5 +7,5 @@ The application remains fully functional without this decorative asset; the QR p
 `homepage.png`, `workbench-navigation.png`, `workbench-mobile-codes.png`,
 `workbench-editor.png`, and `public-content-text.png` are browser captures of
 the public homepage and authenticated product using fictional local demo data.
-They do not contain production accounts or personal content. The demo QR code
-points only to the local application.
+They do not contain production accounts or personal content. The homepage
+QR encodes a greeting. The editor QR points to the local application.

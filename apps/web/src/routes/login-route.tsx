@@ -5,7 +5,10 @@ import { LogoMark } from "@client/components/ui/logo-mark";
 import { api } from "@client/lib/api";
 
 function safeNext(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/login") ? value : "/app";
+  if (!value?.startsWith("/") || value.includes("\\") || value.startsWith("//")) return "/app";
+  const next = new URL(value, window.location.origin);
+  if (next.origin !== window.location.origin || !/^\/app(?:\/|$)/u.test(next.pathname)) return "/app";
+  return next.pathname + next.search + next.hash;
 }
 
 function GithubMark() {

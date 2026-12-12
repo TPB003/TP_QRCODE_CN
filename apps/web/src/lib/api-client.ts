@@ -40,12 +40,26 @@ async function request<T>(path: string, init: RequestInit = {}, schema?: ZodType
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
-  const body: unknown = response.status === 204 ? null : await response.json();
+  const timeout = init.body instanceof FormData ? 300_000 : init.method === "GET" ? 15_000 : 30_000;
+  const signal = AbortSignal.timeout(timeout);
+  let response: Response | undefined;
+  let body: unknown;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      ...init,
+      signal,
+      headers,
+      credentials: "include",
+    });
+    body = await response.json();
+  } catch (error) {
+    if (response && error instanceof SyntaxError) throw invalidResponse(response.status);
+    const message = signal.aborted ? "请求超时" : "网络连接失败";
+    const hint = init.method === "GET" ? "请检查网络后重试" : "请先确认操作结果再重试";
+    throw new ApiClientError(0, {
+      error: { code: signal.aborted ? "TIMEOUT" : "NETWORK_ERROR", message: `${message}，${hint}` },
+    });
+  }
   const parsedError = apiErrorBodySchema.safeParse(body);
 
   if (parsedError.success) {
@@ -56,7 +70,10 @@ async function request<T>(path: string, init: RequestInit = {}, schema?: ZodType
     throw invalidResponse(response.status);
   }
 
-  return schema ? schema.parse(body.data) : (body.data as T);
+  if (!schema) return body.data as T;
+  const result = schema.safeParse(body.data);
+  if (!result.success) throw invalidResponse(response.status);
+  return result.data;
 }
 
 export const apiClient = {
