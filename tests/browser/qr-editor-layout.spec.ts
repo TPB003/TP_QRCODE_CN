@@ -70,6 +70,15 @@ test.describe("QR editor workbench layout", () => {
       expect(layout.qr.left).toBeLessThan(layout.scan.left);
       expect(layout.publish.bottom).toBeLessThanOrEqual(viewport.height);
       expect(layout.scrollbarWidth).toBe("none");
+      const jumps = page.getByRole("navigation", { name: "编辑器快捷定位" });
+      await page.setViewportSize({ width: 1117, height: 688 });
+      await page.locator(".tp-content-editor summary").click();
+      await jumps.getByRole("button", { name: "样式" }).click();
+      await expect.poll(() => page.locator("#qr-content").evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+      await jumps.getByRole("button", { name: "内容" }).click();
+      await expect(page.getByLabel("正文")).toBeVisible();
+      expect(await jumps.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(await page.locator(".project-topbar").evaluate(el => el.getBoundingClientRect().bottom));
+      await expect.poll(() => page.locator("#qr-content").evaluate(el => el.scrollTop)).toBe(0);
     }
 
     await page.getByRole("button", { name: "预览", exact: true }).click();
@@ -223,10 +232,23 @@ test.describe("QR editor workbench layout", () => {
       expect(viewport.previewRight).toBeLessThanOrEqual(viewport.width + 1);
     }
     const actionBar = page.locator(".tp-publish-panel__actions");
+    const jumps = page.getByRole("navigation", { name: "编辑器快捷定位" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [name, selector] of [["样式", "#qr-style-panel summary"], ["二维码", "#qr-artwork"], ["扫码效果", "#qr-result"], ["内容", "#qr-content"]] as const) {
+      await jumps.getByRole("button", { name, exact: true }).click();
+      await expect(page.locator(selector)).toBeFocused();
+      expect(await jumps.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(await page.locator(".project-topbar").evaluate(el => el.getBoundingClientRect().bottom));
+      const top = await page.locator(selector).evaluate(element => element.getBoundingClientRect().top);
+      expect(top).toBeGreaterThanOrEqual(await jumps.evaluate(element => element.getBoundingClientRect().bottom));
+      expect(top).toBeLessThan(await actionBar.evaluate(element => element.getBoundingClientRect().top));
+    }
     const initialActionBarTop = await actionBar.evaluate((element) => element.getBoundingClientRect().top);
     expect(initialActionBarTop).toBeGreaterThanOrEqual(0);
     expect(await actionBar.evaluate((element) => element.getBoundingClientRect().bottom)).toBeLessThanOrEqual(844);
     const editor = page.locator(".tp-qr-editor");
+    await page.getByLabel("正文").focus();
+    await expect(page.getByLabel("正文")).toBeInViewport();
+    expect(await editor.evaluate(element => element.getBoundingClientRect().bottom)).toBeLessThanOrEqual(initialActionBarTop);
     await editor.evaluate((element) => { element.scrollTop = 0; });
     await editor.focus();
     await page.keyboard.press("PageDown");

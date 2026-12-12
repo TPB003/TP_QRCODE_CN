@@ -4,6 +4,40 @@ import type jsQR from "jsqr";
 
 const require = createRequire(import.meta.url);
 
+test("首页先展示可编辑提示和输入框，扫码区域保持静止", async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const preview = page.locator(".live-generator");
+  await expect(preview.getByText("本地演示 · 未发布")).toBeVisible();
+  await expect(preview.getByText("需登录后使用")).toBeVisible();
+  await expect(preview.getByRole("textbox", { name: "试着修改文字" })).toBeVisible();
+  await expect(preview.locator(".live-qr svg")).toBeVisible();
+  for (const target of [page.locator(".hero-sheet"), preview.locator(".live-qr"), preview.getByRole("img")]) {
+    await expect(target).toHaveCSS("animation-name", "none");
+    await expect(target).toHaveCSS("transform", "none");
+  }
+  const sizes = testInfo.project.name === "mobile" ? [[320, 640], [390, 844]] : [[1117, 688], [1440, 900]];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const layout = await preview.evaluate((root) => {
+      const prompt = root.querySelector("label")!.getBoundingClientRect();
+      const input = root.querySelector("textarea")!.getBoundingClientRect();
+      const qr = root.querySelector(".live-qr")!.getBoundingClientRect();
+      const targets = Array.from(root.querySelectorAll("button, a"), (item) => item.getBoundingClientRect());
+      return {
+        promptBottom: prompt.bottom, inputTop: input.top, inputBottom: input.bottom, qrTop: qr.top,
+        fits: document.documentElement.scrollWidth <= innerWidth && root.scrollWidth <= root.clientWidth,
+        touchable: targets.every((box) => box.width >= 44 && box.height >= 44),
+      };
+    });
+    expect(layout.promptBottom).toBeLessThanOrEqual(layout.inputTop);
+    expect(layout.inputBottom).toBeLessThanOrEqual(layout.qrTop);
+    expect(layout.inputBottom).toBeLessThanOrEqual(height);
+    expect(layout.fits).toBe(true);
+    expect(layout.touchable).toBe(true);
+  }
+});
+
 test("本地预览可键盘切换，保留输入并正确编码中文", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -11,6 +45,7 @@ test("本地预览可键盘切换，保留输入并正确编码中文", async ({
   const text = preview.getByRole("textbox");
   await text.fill("  ");
   await expect(preview.getByRole("status")).toHaveText("输入内容即可预览");
+  await expect(preview.getByRole("status")).toHaveCSS("animation-name", "none");
   await expect(preview.locator(".live-qr svg")).toHaveCount(0);
   await text.fill("活".repeat(101));
   await expect(preview.getByRole("status")).toContainText("300 字节");
@@ -20,7 +55,12 @@ test("本地预览可键盘切换，保留输入并正确编码中文", async ({
   await text.fill(payload);
   await preview.getByRole("tab", { name: "文字" }).press("ArrowRight");
   await expect(preview.getByRole("tab", { name: "网址" })).toHaveAttribute("aria-selected", "true");
+  await expect(text).toHaveAccessibleName("试着修改网址");
+  await preview.getByRole("tab", { name: "名片" }).click();
+  await expect(text).toHaveAccessibleName("试着修改名片信息");
   await preview.getByRole("tab", { name: "图片" }).click();
+  await expect(preview.getByText("图片示例")).toBeVisible();
+  await expect(text).toHaveCount(0);
   await expect(preview.getByText(/仅演示文件名/)).toBeVisible();
   await expect(preview.locator('input[type="file"]')).toHaveCount(0);
   await preview.getByRole("tab", { name: "文字" }).click();

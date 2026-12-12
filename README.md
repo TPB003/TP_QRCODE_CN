@@ -19,7 +19,7 @@ data, personal QR codes, and generated reports are never committed.
 ## Features
 
 - The homepage generates a local QR preview without creating an account or
-  uploading data. Use arrow keys to switch types. File examples encode the
+  uploading data. Edit the sample above the QR and use arrow keys to switch types. File examples encode the
   sample filename only. Signed-in visitors can go straight to the workbench.
 
 - Seven dynamic content types: image, video, audio, file, URL, contact (vCard),
@@ -33,13 +33,14 @@ data, personal QR codes, and generated reports are never committed.
   Escape. Editor, versions, analytics, settings, and decoder keep direct
   navigation back to the workbench. Network failures offer a retry in place,
   unavailable statistics stay separate from zero counts, and creation is
-  disabled while a request is pending.
+  disabled while a request is pending. The trend shows its date range and peak.
 - Draft editing, readable content previews, revision checks, immutable
   publishing, and QR style controls. The editor keeps the QR image and the
   current scan-result page visible together, including an in-place preview of
   validated URL redirects. Unsaved style changes warn before leaving;
   publishing and code deletion use in-app confirmation dialogs. The editor
-  distinguishes the latest published revision from newer drafts. Motion
+  labels draft previews separately from the live version. Jump controls take
+  keyboard and touch users to content, styling, QR artwork or the scan result. Motion
   follows the system reduced-motion setting.
 - Browser-generated PNG, SVG, WEBP, and JPG QR downloads, including optional
   frame text in the exported image.
