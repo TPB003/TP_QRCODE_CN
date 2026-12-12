@@ -69,7 +69,9 @@ test("路由资源不可用时提供手动恢复，无自动刷新循环", async
 test("入口脚本丢失时仍然可以重新加载", async ({ page }) => {
   await page.route("**/src/main.tsx*", (route) => route.abort(), { times: 1 });
   await page.goto("/");
+  await expect(page.locator("#root")).toBeEmpty();
   await expect(page.getByRole("alert")).toContainText("页面资源加载失败");
   await page.getByRole("link", { name: "重新加载" }).click();
   await expect(page.locator(".live-qr svg")).toBeVisible();
+  await expect(page.locator("#load-error")).toBeHidden();
 });
