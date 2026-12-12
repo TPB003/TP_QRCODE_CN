@@ -1,4 +1,10 @@
 services:
+  api:
+    environment:
+      NODE_ENV: development
+  tpqr-migrate:
+    environment:
+      NODE_ENV: development
   tpqr-gateway:
     environment:
       TPQR_DOMAIN: :8080

@@ -1,6 +1,8 @@
 import { mkdir, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { assertProductionConfig } from "./production-config";
 import { openDatabase } from "./runtime";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -30,5 +32,9 @@ export async function runMigrations(databasePath: string): Promise<void> {
   database.close();
 }
 
-const argument = process.argv.find((value) => value.startsWith("--database="));
-if (argument) await runMigrations(argument.slice("--database=".length));
+if (import.meta.main) {
+  const { values } = parseArgs({ options: { database: { type: "string" } } });
+  if (!values.database?.trim()) throw new Error("--database requires a path");
+  assertProductionConfig();
+  await runMigrations(values.database);
+}

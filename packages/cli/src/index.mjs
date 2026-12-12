@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { promises as dns } from "node:dns";
 import { fileURLToPath } from "node:url";
+import { checkDeploymentConfig } from "../../../apps/api/src/production-config.ts";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const args = process.argv.slice(2);
@@ -90,13 +91,8 @@ function oauthCheck() {
 function productionGuard(configPath, environment) {
   const text = configText(configPath);
   if (!text) throw new Error(`config not found: ${configPath}`);
-  if (text.includes("replace-with-")) throw new Error("config still contains replace-with-* placeholders");
-  if (environment === "production") {
-    if (!hasFlag("--confirm-production")) throw new Error("production deploy requires --confirm-production");
-    if (!/(?:^|\n)TPQR_DOMAIN=[^\r\n]+/u.test(text)) throw new Error("production TPQR_DOMAIN is required");
-    if (!/(?:^|\n)APP_ORIGIN=https:\/\//u.test(text) || !/(?:^|\n)PUBLIC_QR_ORIGIN=https:\/\//u.test(text) || !/(?:^|\n)AUTH_OAUTH_CALLBACK_ORIGIN=https:\/\//u.test(text)) throw new Error("production origins must use HTTPS");
-    if (!/(?:^|\n)AUTH_DELIVERY_MODE=resend(?:\n|$)/u.test(text) || /(?:^|\n)AUTH_TEST_CODE=/u.test(text)) throw new Error("production config must use Resend auth and cannot contain AUTH_TEST_CODE");
-  }
+  if (environment === "production" && !hasFlag("--confirm-production")) throw new Error("production deploy requires --confirm-production");
+  checkDeploymentConfig(text, environment);
 }
 
 async function deploy() {

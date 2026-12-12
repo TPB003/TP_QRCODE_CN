@@ -35,15 +35,40 @@ Copy the release source and copy `infra/aliyun/env.example` to
 Only expose ports 80 and 443 in the ECS security group. Keep port 8787
 internal to Compose and allow SSH only with a key. Caddy terminates TLS after
 DNS points to the ECS address. Set `TPQR_DOMAIN` in the server-only `.env`,
-then start the production override:
+then validate the private configuration from the source checkout with Node.js
+22.18+ and start the production override:
 
 ```bash
+node scripts/check-production-config.mjs --config .env
 docker compose --env-file .env \
   -f infra/aliyun/docker-compose.yml \
   -f infra/aliyun/docker-compose.production.yml up -d --build
 ```
 
 Do not commit the server `.env` or a domain-specific Caddy configuration.
+
+## Startup, health and shutdown
+
+Set `ENVIRONMENT=production` explicitly for the production API and migration
+containers. The local Compose override selects the development runtime.
+Use hostnames for `TPQR_DOMAIN` and HTTPS origins for `APP_ORIGIN`,
+`PUBLIC_QR_ORIGIN` and `AUTH_OAUTH_CALLBACK_ORIGIN`. Credentials, paths,
+queries and fragments are rejected. Generate a random `SESSION_COOKIE_SECRET`
+of at least 32 characters. Clear unused optional placeholders. The preflight,
+migration command and API validate production settings before database changes.
+For an existing installation, verify the private environment before upgrading.
+
+`GET /api/health` is uncached. It returns HTTP 200 with `data.status=ok` when
+SQLite can read the application tables, including the current publication
+and login columns. HTTP 503 with `data.status=unavailable` means the database
+read failed. Check the volume, permissions and migration logs before retrying.
+The probe does not contact OSS, Resend or identity providers. Verify those
+dependencies separately during a release.
+
+The API runs as the container entry process. On SIGTERM or SIGINT it stops
+listening, waits for outstanding handlers and responses, then closes SQLite.
+After eight seconds it closes the database and exits with a failure status.
+Allow at least ten seconds before forcing the container to stop.
 
 ## OSS
 

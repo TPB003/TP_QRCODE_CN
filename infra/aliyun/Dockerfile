@@ -20,7 +20,7 @@ FROM source AS api
 
 ENV NODE_ENV=production
 EXPOSE 8787
-CMD ["npm", "run", "start:api"]
+CMD ["node", "--import", "tsx", "apps/api/src/index.ts"]
 
 FROM caddy:2-alpine AS gateway
 COPY --from=source /app/dist /srv

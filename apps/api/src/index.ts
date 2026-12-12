@@ -1,5 +1,4 @@
 import { serve } from "@hono/node-server";
-import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { app } from "@api/app";
@@ -7,21 +6,21 @@ import type { Bindings } from "@api/bindings";
 import { createOssBucketFromEnv, createBindings } from "./runtime";
 import { runMigrations } from "./migrate";
 import { assertProductionConfig, configuredEnvironment } from "./production-config";
+import { shutdown } from "./shutdown";
 
 function variable(name: string, fallback = ""): string {
   return process.env[name]?.trim() || fallback;
 }
 
 const environment = configuredEnvironment(process.env);
+assertProductionConfig(process.env);
 const databasePath = variable("TPQR_DATABASE_PATH", environment === "production" ? "/data/tpqr/tpqr.sqlite" : path.join(process.cwd(), "tmp/local/tpqr.sqlite"));
 const assetPath = variable("TPQR_ASSET_PATH", path.join(path.dirname(databasePath), "assets"));
-const appOrigin = variable("APP_ORIGIN", "http://127.0.0.1:5173");
-const publicQrOrigin = variable("PUBLIC_QR_ORIGIN", appOrigin);
+const appOrigin = new URL(variable("APP_ORIGIN", "http://127.0.0.1:5173")).origin;
+const publicQrOrigin = new URL(variable("PUBLIC_QR_ORIGIN", appOrigin)).origin;
 const deliveryMode = variable("AUTH_DELIVERY_MODE", "dev") as Bindings["AUTH_DELIVERY_MODE"];
 
-assertProductionConfig(process.env);
 const oss = await createOssBucketFromEnv();
-await mkdir(path.dirname(databasePath), { recursive: true });
 await runMigrations(databasePath);
 const bindings = createBindings({
   databasePath,
@@ -46,12 +45,30 @@ const bindings = createBindings({
 });
 
 const port = Number(variable("PORT", "8787"));
-const server = serve({ fetch: (request) => app.fetch(request, bindings), port, hostname: variable("HOST", "127.0.0.1") });
-console.log(`TP QR API listening on http://${variable("HOST", "127.0.0.1")}:${port}`);
+const hostname = variable("HOST", "127.0.0.1");
+const pending = new Set<Promise<Response>>();
+let stopping = false;
+const server = serve({
+  port,
+  hostname,
+  fetch(request) {
+    if (stopping) return new Response(null, { status: 503 });
+    const response = Promise.resolve(app.fetch(request, bindings));
+    pending.add(response);
+    return response.finally(() => pending.delete(response));
+  },
+}, (address) => console.log(`TP QR API listening on http://${hostname}:${address.port}`));
 
-function cleanup(): void {
-  bindings.DB.close?.();
-  server.close();
+async function cleanup(): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  try {
+    await shutdown(server, pending, bindings.DB);
+    process.exit(0);
+  } catch {
+    console.error("api_shutdown_failed");
+    process.exit(1);
+  }
 }
-process.once("SIGINT", () => { cleanup(); process.exit(0); });
-process.once("SIGTERM", () => { cleanup(); process.exit(0); });
+process.on("SIGINT", cleanup);
+process.on("SIGTERM", cleanup);
