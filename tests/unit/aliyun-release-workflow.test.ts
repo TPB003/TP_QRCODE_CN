@@ -29,6 +29,13 @@ describe("Aliyun production release", () => {
     expect(workflow).toContain("github.event_name != 'workflow_dispatch' && vars.ALIYUN_DEPLOY_ENABLED != 'true'");
   });
 
+  it("bounds SSH connection attempts and detects a stalled deployment connection", () => {
+    for (const option of ["ConnectTimeout=20", "ConnectionAttempts=3", "ServerAliveInterval=30", "ServerAliveCountMax=4"]) {
+      expect(deployClient).toContain(`-o ${option}`);
+    }
+    expect(deployClient.match(/^ssh /gm)).toHaveLength(1);
+  });
+
   it("uses a fixed deployment protocol and never evaluates a stored shell command", () => {
     expect(workflow).not.toContain("ALIYUN_DEPLOY_COMMAND");
     expect(workflow).not.toContain("bash -c");
