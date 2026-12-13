@@ -41,6 +41,10 @@ ssh \
   -i "$key_file" \
   -p "$deploy_port" \
   -o BatchMode=yes \
+  -o ConnectTimeout=20 \
+  -o ConnectionAttempts=3 \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=4 \
   -o IdentitiesOnly=yes \
   -o StrictHostKeyChecking=yes \
   -o UserKnownHostsFile="$known_hosts_file" \

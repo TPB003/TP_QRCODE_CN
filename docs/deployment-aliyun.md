@@ -209,6 +209,12 @@ Add these environment secrets:
 | `ALIYUN_DEPLOY_KEY` | Private half of the dedicated Ed25519 deployment key |
 | `ALIYUN_DEPLOY_KNOWN_HOSTS` | Verified SSH host key line for the configured host and port |
 
+The SSH client makes up to three connection attempts with a 20-second
+connection timeout. During an idle connection it probes every 30 seconds
+and disconnects after four unanswered probes. If the transport fails after
+the remote command starts, check the current release and container health
+before retrying. The client does not replay the deployment command.
+
 The public smoke slug must resolve to a published test QR code. After release,
 the server helper checks `/api/health`, the `/s/<slug>` page, and
 `/api/public/<slug>`. It discards response bodies so public QR content is not
