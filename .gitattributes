@@ -1,0 +1,4 @@
+/infra/aliyun/install-deploy-user.sh text eol=lf
+/infra/aliyun/tpqr-deploy-root text eol=lf
+/infra/aliyun/tpqr-deploy-ssh text eol=lf
+/scripts/deploy-aliyun.sh text eol=lf
