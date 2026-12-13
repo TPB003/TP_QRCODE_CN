@@ -11,6 +11,12 @@ const installer = readFileSync("infra/aliyun/install-deploy-user.sh", "utf8");
 const codeowners = readFileSync(".github/CODEOWNERS", "utf8");
 
 describe("Aliyun production release", () => {
+  it("keeps the manual confirmation choices as strings and defaults to no", () => {
+    expect(workflow).toContain('options: ["no", "yes"]');
+    expect(workflow).toContain('default: "no"');
+    expect(workflow).toContain('[[ "$CONFIRM_PRODUCTION" == "yes" ]]');
+  });
+
   it("waits for successful main CI and serializes protected production deployments", () => {
     expect(workflow).toContain("workflow_run:");
     expect(workflow).toContain("workflow_dispatch:");
