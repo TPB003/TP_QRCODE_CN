@@ -11,8 +11,8 @@ on:
         description: Confirm that this is an intentional production release from main
         required: true
         type: choice
-        options: [no, yes]
-        default: no
+        options: ["no", "yes"]
+        default: "no"
 
 permissions:
   contents: read
